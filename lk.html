@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Study With LK — Anime Neon (Upgraded)</title>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --accent:#ff6ac1; --accent-2:#7b61ff; --bg-grad:linear-gradient(135deg,#1b073b,#2e065e);
+  --glass:rgba(255,255,255,0.03); --muted: rgba(255,255,255,0.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter, 'Segoe UI', Roboto, Arial;background:var(--bg-grad);color:#fff}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:260px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));backdrop-filter:blur(8px);border-right:1px solid rgba(255,255,255,0.04);display:flex;flex-direction:column;gap:12px}
+.brand{font-weight:900;text-align:center;font-size:1.15rem;color:var(--accent)}
+.menu{display:flex;flex-direction:column;gap:8px}
+.menu button{background:transparent;border:none;color:inherit;text-align:left;padding:10px;border-radius:8px;cursor:pointer;font-weight:700;display:flex;align-items:center;gap:10px}
+.menu button.active{background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));box-shadow:0 8px 30px rgba(0,0,0,0.4)}
+.theme-mini-btn{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none;background:transparent;color:inherit;cursor:pointer;text-align:left}
+.sidebar .coins{margin-top:auto;font-weight:800}
+.main{flex:1;display:flex;flex-direction:column;gap:12px;padding:18px;overflow:auto}
+
+/* header */
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.header-left{display:flex;align-items:center;gap:12px}
+.avatar{width:88px;height:88px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#fff;box-shadow:0 8px 30px rgba(123,97,255,0.18)}
+.avatar.animated{transition:transform .2s ease}
+.avatar.happy{transform:translateY(-4px) scale(1.02)}
+.avatar.excited{animation:pop 1s infinite}
+.avatar.sad{filter:grayscale(.6);opacity:.9}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.08) rotate(-4deg)}100%{transform:scale(1)}}
+
+/* cards */
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));padding:14px;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.35)}
+.timer{display:flex;flex-direction:column;align-items:center}
+.time{font-size:3rem;font-weight:900;color:var(--accent);text-shadow:0 6px 30px rgba(123,97,255,0.2)}
+.controls{display:flex;gap:8px;margin-top:10px}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:#fff;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:800}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.08)}
+
+/* dashboard layout */
+.dashboard-grid{display:flex;gap:12px;flex-wrap:wrap}
+.left-col{flex:1;min-width:320px}
+.right-col{width:360px;display:flex;flex-direction:column;gap:12px}
+
+/* tasks */
+.tasks-list{max-height:220px;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.task{display:flex;gap:8px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,0.02)}
+
+/* visualizer */
+.visualizer{height:60px;width:100%;display:flex;align-items:end;gap:2px;padding:6px;border-radius:6px}
+.visualizer .bar{flex:1;height:10px;background:linear-gradient(180deg,var(--accent),var(--accent-2));border-radius:2px;transition:height 0.12s}
+
+/* Study Modes Page - card style */
+.modes-wrap{display:flex;flex-direction:column;gap:12px}
+.mode-card{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:12px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.mode-card:hover{transform:translateY(-4px);transition:0.18s}
+.mode-card .meta{display:flex;flex-direction:column}
+.mode-actions{display:flex;gap:8px;align-items:center}
+
+/* expanded panel (modal-ish) */
+.panel-overlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.6),rgba(0,0,0,0.55));display:flex;align-items:center;justify-content:center;z-index:999}
+.panel{width:min(980px,95%);max-height:90vh;overflow:auto;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));box-shadow:0 30px 80px rgba(0,0,0,0.6)}
+.panel .close{position:absolute;right:26px;top:20px;background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer}
+
+/* presets */
+.presets-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.preset{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.03);display:flex;gap:8px;align-items:center}
+
+/* breakdown */
+.breakdown-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.break-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02)}
+
+/* active recall */
+.test-qa{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.qa-row{display:flex;gap:8px;align-items:center}
+
+/* strict mode */
+.strict-box{display:flex;gap:12px;align-items:center;margin-top:8px}
+
+/* small */
+.small{font-size:0.9rem;opacity:0.9}
+
+/* toast */
+.toast{position:fixed;right:20px;bottom:20px;background:#111;padding:12px;border-radius:8px;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.6);z-index:1200}
+
+/* responsive */
+@media (max-width:900px){ .sidebar{display:none} .app{flex-direction:column} .main{padding:12px} .right-col{width:100%} .left-col{min-width:unset} }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <div class="sidebar">
+    <div class="brand">✨ Study With LK</div>
+    <div class="menu">
+      <button class="active" data-section="dashboard">🏠 Dashboard</button>
+      <button data-section="progress">📊 Progress</button>
+      <button data-section="relax">🗨️ Relax</button>
+      <button data-section="modes">🧭 Study Modes</button>
+      <button data-section="timetable">⏰ Timetable</button>
+      <button data-section="store">🎁 Store</button>
+    </div>
+
+    <div style="margin-top:8px"><strong>Themes</strong></div>
+    <button class="theme-mini-btn" data-theme="anime">Anime Neon (default)</button>
+    <button class="theme-mini-btn" data-theme="mac">Mac Minimal</button>
+    <button class="theme-mini-btn" data-theme="hacker">Hacker Dark</button>
+
+    <div class="coins">Coins: <strong id="coinCount">0</strong></div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <div class="header-left">
+        <div class="avatar animated" id="avatar">LK</div>
+        <div>
+          <div style="font-weight:800">Your AI Buddy — Neon</div>
+          <div style="opacity:0.8;font-size:0.9rem">Funny, motivating, Tamanglish ready</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="card" style="padding:8px 12px">XP: <span id="xpDisplay">0</span></div>
+        <div class="card" style="padding:8px 12px">Streak: <span id="streakDisplay">0</span></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="card">
+      <div class="dashboard-grid">
+        <div class="left-col">
+          <div class="card timer neon-glow">
+            <div class="time" id="timerDisplay">25:00</div>
+            <div style="opacity:0.8">Mode: <span id="modeLabel">FOCUS</span></div>
+            <div class="controls">
+              <button class="btn" id="startBtn">Start</button>
+              <button class="btn ghost" id="pauseBtn">Pause</button>
+              <button class="btn ghost" id="resetBtn">Reset</button>
+            </div>
+            <div style="margin-top:12px" class="small">Strict Focus: <span id="strictStatus">OFF</span></div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><strong>Tasks</strong><div id="todayMinutes">0 min</div></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><input id="taskInput" placeholder="Add subject or task..." style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn" id="addTaskBtn">Add</button></div>
+            <div class="tasks-list" id="taskList"></div>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="card weather-card">
+            <strong>Weather & Mood</strong>
+            <div style="display:flex;gap:8px;margin-top:8px"><input id="cityInput" placeholder="City" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn" id="getWeather">Get</button></div>
+            <div id="weatherInfo" style="margin-top:8px" class="small">—</div>
+            <div id="moodInfo" style="margin-top:8px" class="small">Mood: —</div>
+          </div>
+
+          <div class="card">
+            <strong>Chat with Buddy</strong>
+            <div class="chat" id="chatBox" style="height:160px;overflow:auto;padding:8px;background:linear-gradient(180deg,rgba(0,0,0,0.12),rgba(0,0,0,0.06));border-radius:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><input id="chatInput" placeholder="Say something..." style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn" id="sendChat">Send</button></div>
+          </div>
+
+          <div class="card">
+            <strong>Music & Sounds</strong>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+              <button class="btn" id="playPause">Play</button>
+              <input id="vol" type="range" min="0" max="1" step="0.01" value="0.5" style="width:120px">
+            </div>
+            <div class="uploads small">Upload sound effects: <input id="sfxUpload" type="file" accept="audio/*"></div>
+            <div class="visualizer" id="visualizer" style="margin-top:8px"></div>
+            <audio id="bgAudio" loop><source src="study.mp3" type="audio/mpeg"></audio>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div id="progress" class="card" style="display:none">
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:300px">
+          <strong>Weekly Focus</strong>
+          <canvas id="progressChart" style="width:100%;height:200px;margin-top:8px"></canvas>
+        </div>
+        <div style="width:260px">
+          <strong>Focus vs Break</strong>
+          <canvas id="pieChart" style="width:100%;height:200px;margin-top:8px"></canvas>
+          <div style="margin-top:8px">Badges</div>
+          <div id="badges" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RELAX -->
+    <div id="relax" class="card" style="display:none">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="flex:1">
+          <strong>Chill & Talk</strong>
+          <div class="chat" id="relaxChat" style="height:200px;overflow:auto;padding:8px;background:linear-gradient(180deg,rgba(0,0,0,0.12),rgba(0,0,0,0.06));border-radius:8px"></div>
+          <div style="display:flex;gap:8px;margin-top:8px"><input id="relaxInput" placeholder="Share your day..." style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn" id="sendRelax">Send</button></div>
+        </div>
+        <div style="width:220px">
+          <div class="card"><strong>Emotions</strong><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-emo="happy">😊</button><button class="btn ghost" data-emo="excited">🤩</button><button class="btn ghost" data-emo="sad">😢</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDY MODES (Card style) -->
+    <div id="modes" class="card" style="display:none">
+      <strong>Study Modes</strong>
+      <div class="modes-wrap">
+        <div class="mode-card" data-mode="pomodoro">
+          <div class="meta"><div style="font-weight:800">🔥 Pomodoro Extended</div><div class="small">Extended timer, session history & sfx</div></div>
+          <div class="mode-actions"><button class="btn" data-open="pomodoro">Open</button></div>
+        </div>
+
+        <div class="mode-card" data-mode="presets">
+          <div class="meta"><div style="font-weight:800">⚙ Custom Session Presets</div><div class="small">Save focus/break presets and load them instantly</div></div>
+          <div class="mode-actions"><button class="btn" data-open="presets">Open</button></div>
+        </div>
+
+        <div class="mode-card" data-mode="breakdown">
+          <div class="meta"><div style="font-weight:800">⏱️ Dynamic Subject Breakdown</div><div class="small">Auto-split study time across subjects</div></div>
+          <div class="mode-actions"><button class="btn" data-open="breakdown">Open</button></div>
+        </div>
+
+        <div class="mode-card" data-mode="activeRecall">
+          <div class="meta"><div style="font-weight:800">📝 Active Recall Test Generator</div><div class="small">Make quick quizzes for revision</div></div>
+          <div class="mode-actions"><button class="btn" data-open="activeRecall">Open</button></div>
+        </div>
+
+        <div class="mode-card" data-mode="strict">
+          <div class="meta"><div style="font-weight:800">🔒 Strict Focus Mode (Penalty)</div><div class="small">Penalize tab-switching & distractions</div></div>
+          <div class="mode-actions"><button class="btn" data-open="strict">Open</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMETABLE -->
+    <div id="timetable" class="card" style="display:none">
+      <strong>Editable Timetable</strong>
+      <table id="timeTable" class="table-edit" style="width:100%;margin-top:8px;border-collapse:collapse"><thead><tr><th>Time</th><th>Task</th><th>Action</th></tr></thead><tbody></tbody></table>
+      <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="addSlot">Add Slot</button><button class="btn ghost" id="regenerateTable">Regenerate</button><button class="btn ghost" id="saveTT">Save Timetable</button></div>
+    </div>
+
+    <!-- STORE -->
+    <div id="store" class="card" style="display:none">
+      <strong>Emoji Shop</strong>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <div class="card" style="padding:8px"><div>Happy Emoji</div><div>Cost: 20</div><button class="btn buy" data-cost="20" data-item="happy">Buy</button></div>
+        <div class="card" style="padding:8px"><div>Excited Emoji</div><div>Cost: 30</div><button class="btn buy" data-cost="30" data-item="excited">Buy</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastArea"></div>
+
+<!-- Panel Overlay (hidden by default) -->
+<div id="panelOverlay" class="panel-overlay" style="display:none">
+  <div class="panel" id="panelContent" role="dialog" aria-modal="true">
+    <button class="close" id="closePanel">✕</button>
+    <div id="panelInner"></div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', ()=>{
+
+  // ---------- State ----------
+  let tasks = JSON.parse(localStorage.getItem('sw_tasks')||'[]');
+  let stats = JSON.parse(localStorage.getItem('sw_stats')||'{}');
+  let xp = parseInt(localStorage.getItem('sw_xp')||'0',10);
+  let coins = parseInt(localStorage.getItem('sw_coins')||'0',10);
+  let streak = parseInt(localStorage.getItem('sw_streak')||'0',10);
+  let autoMessages = true; let voiceOn = true;
+  const DEFAULT_FOCUS = 25*60, DEFAULT_BREAK = 5*60;
+  let timeLeft = DEFAULT_FOCUS, isFocus=true, timerId=null, isRunning=false;
+
+  // Strict mode state
+  let strictMode = JSON.parse(localStorage.getItem('sw_strict')||'false');
+  let strictPenalty = parseInt(localStorage.getItem('sw_strict_penalty')||'2',10); // coins
+  let strictActive = false; // when user toggles strict ON for session
+
+  // Presets
+  let presets = JSON.parse(localStorage.getItem('sw_presets')||'[]');
+
+  // Active Recall store (simple)
+  let recallSets = JSON.parse(localStorage.getItem('sw_recall')||'{}');
+
+  // ---------- UI refs ----------
+  const timerDisplay = document.getElementById('timerDisplay');
+  const modeLabel = document.getElementById('modeLabel');
+  const xpDisplay = document.getElementById('xpDisplay');
+  const coinCountEl = document.getElementById('coinCount');
+  const streakDisplay = document.getElementById('streakDisplay');
+  const taskListEl = document.getElementById('taskList');
+  const panelOverlay = document.getElementById('panelOverlay');
+  const panelInner = document.getElementById('panelInner');
+
+  // ---------- helpers ----------
+  function saveTasks(){ localStorage.setItem('sw_tasks', JSON.stringify(tasks)); }
+  function saveState(){ localStorage.setItem('sw_xp', xp); localStorage.setItem('sw_coins', coins); localStorage.setItem('sw_streak', streak); localStorage.setItem('sw_stats', JSON.stringify(stats)); localStorage.setItem('sw_presets', JSON.stringify(presets)); localStorage.setItem('sw_recall', JSON.stringify(recallSets)); localStorage.setItem('sw_strict', strictMode); localStorage.setItem('sw_strict_penalty', strictPenalty); }
+  function toast(msg, timeout=2500){ const el=document.createElement('div'); el.className='toast'; el.textContent=msg; document.getElementById('toastArea').appendChild(el); setTimeout(()=>el.remove(), timeout); }
+
+  // ---------- Timer ----------
+  function formatTime(s){ const m=Math.floor(s/60); const sec=s%60; return `${m}:${sec<10?'0':''}${sec}` }
+  function updateDisplay(){ if(timerDisplay) timerDisplay.textContent = formatTime(timeLeft); if(modeLabel) modeLabel.textContent = isFocus?'FOCUS':'BREAK'; document.getElementById('strictStatus').textContent = strictActive?'ON':'OFF'; }
+  function startTimer(){ if(isRunning) return; isRunning=true; playSfx('start'); timerId=setInterval(()=>{ timeLeft--; updateDisplay(); if(timeLeft<=0){ clearInterval(timerId); isRunning=false; onSessionEnd(); } },1000); }
+  function pauseTimer(){ if(timerId) clearInterval(timerId); isRunning=false; }
+  function resetTimer(){ pauseTimer(); isFocus=true; timeLeft=DEFAULT_FOCUS; updateDisplay(); }
+
+  document.getElementById('startBtn').addEventListener('click', ()=> startTimer());
+  document.getElementById('pauseBtn').addEventListener('click', ()=> pauseTimer());
+  document.getElementById('resetBtn').addEventListener('click', ()=> resetTimer());
+
+  function onSessionEnd(){
+    if(isFocus){
+      const d=new Date(); const key=d.toISOString().slice(0,10);
+      stats[key]=(stats[key]||0)+Math.floor(DEFAULT_FOCUS/60);
+      xp += 10; coins += 5; streak++; localStorage.setItem('sw_streak',streak);
+      saveState(); updateUI(); toast('Nice! Pomodoro complete — take a break'); playSfx('complete'); grantBadges();
+      isFocus=false; timeLeft=DEFAULT_BREAK;
+      if(voiceOn) speak('Break time! Good job bro');
+      if(autoMessages) addChat('Buddy','Great focus — take a short break!');
+    } else {
+      isFocus=true; timeLeft=DEFAULT_FOCUS;
+      if(voiceOn) speak('Break over — back to work!');
+      if(autoMessages) addChat('Buddy','Break over, let us start again');
+    }
+    updateDisplay(); updateCharts();
+  }
+
+  // ---------- Tasks ----------
+  function renderTasks(){
+    taskListEl.innerHTML='';
+    tasks.forEach((t,i)=>{
+      const row=document.createElement('div'); row.className='task';
+      row.innerHTML=`<input type="checkbox" ${t.done?'checked':''} data-i="${i}"> <div style="flex:1">${t.text}</div> <button class="btn ghost" data-del="${i}">Del</button>`;
+      taskListEl.appendChild(row);
+    });
+    taskListEl.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.addEventListener('change', e=>{
+      const i=parseInt(e.target.dataset.i); tasks[i].done=e.target.checked;
+      if(e.target.checked){ xp+=5; coins+=2; toast('+5 XP, +2 coins'); }
+      saveTasks(); saveState(); updateUI(); renderTasks();
+    }));
+    taskListEl.querySelectorAll('button[data-del]').forEach(b=>b.addEventListener('click', e=>{
+      const i=parseInt(e.target.dataset.del); tasks.splice(i,1); saveTasks(); renderTasks();
+    }));
+  }
+  document.getElementById('addTaskBtn').addEventListener('click', ()=>{
+    const v=document.getElementById('taskInput').value.trim(); if(!v) return;
+    tasks.push({text:v,done:false}); saveTasks(); renderTasks(); document.getElementById('taskInput').value='';
+  });
+  renderTasks();
+
+  // ---------- UI update ----------
+  function updateUI(){ xpDisplay.textContent = xp; coinCountEl.textContent = coins; streakDisplay.textContent = streak; document.getElementById('avatar').textContent = (streak>5)?'🔥':'LK'; }
+  updateUI();
+
+  // ---------- Charts ----------
+  const pctx = document.getElementById('progressChart'); const piectx = document.getElementById('pieChart'); let barChart=null, pieChart=null;
+  function getLast7(){ const arr=[]; for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const key=d.toISOString().slice(0,10); arr.push(stats[key]||0);} return arr; }
+  if(pctx){ barChart = new Chart(pctx.getContext('2d'), { type:'bar', data:{labels:['6d','5d','4d','3d','2d','1d','Today'], datasets:[{data:getLast7(), backgroundColor: 'rgba(255,106,193,0.9)'}]}, options:{plugins:{legend:{display:false}}}}); }
+  if(piectx){ pieChart = new Chart(piectx.getContext('2d'), { type:'pie', data:{labels:['Focus','Break'], datasets:[{data:[DEFAULT_FOCUS, DEFAULT_BREAK], backgroundColor:['#ff6ac1','#7b61ff']}]}}); }
+  function updateCharts(){ if(barChart) { barChart.data.datasets[0].data=getLast7(); barChart.update(); } if(pieChart){ pieChart.data.datasets[0].data=[isFocus?timeLeft:DEFAULT_FOCUS, isFocus?DEFAULT_BREAK:timeLeft]; pieChart.update(); } }
+  updateCharts();
+
+  // ---------- Chat ----------
+  const chatBox = document.getElementById('chatBox');
+  const autoPool = ["BRO LET'S GOOOO!","Come on macha, we smash this chapter!","Water time — quick stretch","Small wins everyday bro"];
+  function addChat(who,msg,box=chatBox){ if(!box) return; const p=document.createElement('p'); p.innerHTML = `<strong>${who}:</strong> ${msg}`; box.appendChild(p); box.scrollTop = box.scrollHeight; }
+  document.getElementById('sendChat').addEventListener('click', ()=>{ const input=document.getElementById('chatInput'); if(!input.value.trim()) return; addChat('You', input.value); const reply = autoReply(input.value); setTimeout(()=>{ addChat('Buddy', reply); if(voiceOn) speak(reply); },400); input.value=''; });
+  function autoReply(msg){ msg = msg.toLowerCase(); if(msg.includes('sad')||msg.includes('alone')) return 'Bro.. paathutu sollu, naan un friend da.'; if(msg.includes('study')||msg.includes('hard')) return '25 mins fokas pannu, then we celebrate'; return autoPool[Math.floor(Math.random()*autoPool.length)]; }
+  setInterval(()=>{ if(autoMessages){ const m=autoPool[Math.floor(Math.random()*autoPool.length)]; addChat('Buddy', m); } }, 600000);
+
+  // ---------- Voice ----------
+  function speak(text){ if(!('speechSynthesis' in window)) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'en-IN'; u.rate = 1; speechSynthesis.speak(u); }
+  let voiceBtn = null;
+
+  // ---------- Visualizer & audio ----------
+  const audio = document.getElementById('bgAudio'); const visualizer = document.getElementById('visualizer');
+  if(visualizer){ for(let i=0;i<32;i++){ const b=document.createElement('div'); b.className='bar'; visualizer.appendChild(b);} }
+  let audioCtx, analyser, sfxSource;
+  function setupVisualizer(){ try{ if(audioCtx) return; audioCtx = new (window.AudioContext||window.webkitAudioContext)(); analyser = audioCtx.createAnalyser(); sfxSource = audioCtx.createMediaElementSource(audio); sfxSource.connect(analyser); analyser.connect(audioCtx.destination); analyser.fftSize = 64; const bufferLength = analyser.frequencyBinCount; const dataArray = new Uint8Array(bufferLength);
+      function draw(){ requestAnimationFrame(draw); analyser.getByteFrequencyData(dataArray); const bars = document.querySelectorAll('.visualizer .bar'); for(let i=0;i<bars.length;i++){ const val = dataArray[i%bufferLength]/255; bars[i].style.height = Math.max(6, val*80)+'px'; } } draw(); }catch(e){ console.warn(e); } }
+  document.getElementById('playPause').addEventListener('click', ()=>{ if(audio.paused){ audio.play(); setupVisualizer(); document.getElementById('playPause').textContent='Pause'; } else { audio.pause(); document.getElementById('playPause').textContent='Play'; } });
+  document.getElementById('vol').addEventListener('input', e=>{ if(audio) audio.volume = e.target.value; });
+
+  // sfx upload
+  const sfxFiles = { start: null, complete: null, buy: null };
+  const sfxUpload = document.getElementById('sfxUpload');
+  if(sfxUpload){ sfxUpload.addEventListener('change', (e)=>{ const f = e.target.files[0]; if(!f) return; const url = URL.createObjectURL(f); sfxFiles.start = new Audio(url); sfxFiles.complete = new Audio(url); sfxFiles.buy = new Audio(url); toast('Custom sound uploaded'); }); }
+  function playSfx(name){ try{ if(sfxFiles[name]) sfxFiles[name].play(); else { const tone = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='); tone.play(); } }catch(e){ console.warn(e); } }
+
+  // ---------- Timetable ----------
+  const ttBody = document.querySelector('#timeTable tbody');
+  function generateTimetable(){ if(!ttBody) return; ttBody.innerHTML=''; let h=8; if(tasks.length===0){ const r=document.createElement('tr'); r.innerHTML = '<td colspan="3">Add tasks to generate timetable</td>'; ttBody.appendChild(r); return; } tasks.forEach((t,i)=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>${h+i}:00</td><td contenteditable='true'>${t.text}</td><td><button class='btn saveRow'>Save</button></td>`; ttBody.appendChild(tr); }); }
+  generateTimetable();
+  document.getElementById('regenerateTable').addEventListener('click', generateTimetable);
+  document.getElementById('addSlot').addEventListener('click', ()=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td contenteditable='true'>New</td><td contenteditable='true'>Task</td><td><button class='btn saveRow'>Save</button></td>`; ttBody.appendChild(tr); });
+  document.getElementById('saveTT').addEventListener('click', ()=>{ if(!ttBody) return; const rows = Array.from(ttBody.querySelectorAll('tr')); const arr = rows.map(r=>({time: r.children[0].innerText, task: r.children[1].innerText})); localStorage.setItem('sw_tt', JSON.stringify(arr)); toast('Timetable saved'); });
+
+  // ---------- Store buy ----------
+  document.querySelectorAll('.buy').forEach(b=>b.addEventListener('click', e=>{ const cost=parseInt(e.target.dataset.cost,10); const item=e.target.dataset.item; if(coins>=cost){ coins-=cost; localStorage.setItem('sw_coins',coins); updateUI(); toast('Purchased '+item); playSfx('buy'); } else toast('Not enough coins'); }));
+
+  // ---------- Badges ----------
+  function grantBadges(){ const badgesEl=document.getElementById('badges'); if(!badgesEl) return; badgesEl.innerHTML=''; if(Object.values(stats).reduce((a,b)=>a+b,0) >= 60) { const b=document.createElement('span'); b.className='badge'; b.textContent='1 hour studied'; badgesEl.appendChild(b);} if(tasks.length>=5){ const b2=document.createElement('span'); b2.className='badge'; b2.textContent='5 tasks added'; badgesEl.appendChild(b2);} }
+  grantBadges();
+
+  // ---------- Emotions ----------
+  function setEmotion(type){ const avatar = document.getElementById('avatar'); if(!avatar) return; avatar.classList.remove('happy','excited','sad'); if(type==='happy'){ avatar.classList.add('happy'); avatar.textContent='😊'; } else if(type==='excited'){ avatar.classList.add('excited'); avatar.textContent='🤩'; } else { avatar.classList.add('sad'); avatar.textContent='😢'; } toast('Emotion: '+type,1200); }
+  document.querySelectorAll('[data-emo]')?.forEach(b=>b.addEventListener('click', e=> setEmotion(e.target.dataset.emo)));
+  document.querySelectorAll('[data-ava]')?.forEach(b=>b.addEventListener('click', e=>{ const val = e.target.dataset.ava; const avatar=document.getElementById('avatar'); if(avatar) avatar.textContent = val; toast('Avatar changed'); }));
+
+  // ---------- Weather (simple) ----------
+  async function getWeatherForCity(city){ try{ const g = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(city)}`); const res = await g.json(); if(!res[0]) return null; const lat = res[0].lat, lon=res[0].lon; const w = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`); const wd = await w.json(); return {city: res[0].display_name, current: wd.current_weather}; } catch(e){ console.warn(e); return null; } }
+  function moodFromWeather(w){ if(!w) return {m:'—', action: 'neutral'}; const t = w.current.temperature; const ws = w.current.windspeed; if(t <= 10) return {m: 'Cozy (cold)', action: 'calm'}; if(t>10 && t<=25) return {m:'Perfect study weather', action:'energetic'}; if(t>25) return {m:'Hot — stay hydrated', action:'energetic'}; if(ws>10) return {m:'Windy — short breaks', action:'calm'}; return {m:'Neutral', action:'neutral'} }
+  document.getElementById('getWeather').addEventListener('click', async ()=>{ const city = document.getElementById('cityInput').value.trim(); if(!city) { toast('Enter a city'); return; } const info = document.getElementById('weatherInfo'); const moodInfo = document.getElementById('moodInfo'); info.textContent = 'Loading...'; const w = await getWeatherForCity(city); if(!w){ info.textContent='Failed to get weather'; return; } info.textContent = `${w.city}: ${w.current.temperature}°C, wind ${w.current.windspeed}m/s`; const mood = moodFromWeather(w); moodInfo.textContent = 'Mood: '+mood.m; if(mood.action==='calm'){ setEmotion('happy'); addChat('Buddy',"It's cozy — perfect time for focused study"); } else if(mood.action==='energetic'){ setEmotion('excited'); addChat('Buddy',"The weather is energetic — let's crush it"); } else { setEmotion('happy'); } });
+
+  // ---------- Panel open/close for Study Modes ----------
+  document.querySelectorAll('[data-open]').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const id = e.target.dataset.open;
+      openPanel(id);
+    });
+  });
+  document.getElementById('closePanel').addEventListener('click', ()=> closePanel());
+  panelOverlay.addEventListener('click', (ev)=>{ if(ev.target===panelOverlay) closePanel(); });
+
+  function openPanel(id){
+    panelOverlay.style.display='flex';
+    panelInner.innerHTML = ''; // fill with content
+    if(id==='pomodoro') renderPomodoroPanel();
+    else if(id==='presets') renderPresetsPanel();
+    else if(id==='breakdown') renderBreakdownPanel();
+    else if(id==='activeRecall') renderRecallPanel();
+    else if(id==='strict') renderStrictPanel();
+  }
+  function closePanel(){ panelOverlay.style.display='none'; panelInner.innerHTML=''; }
+
+  // ---------- Pomodoro Panel ----------
+  function renderPomodoroPanel(){
+    panelInner.innerHTML = `
+      <h2>🔥 Pomodoro Extended</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <div style="font-weight:900;font-size:28px" id="panelTimer">${formatTime(timeLeft)}</div>
+            <div style="opacity:0.8">Mode: <span id="panelMode">${isFocus?'FOCUS':'BREAK'}</span></div>
+            <div style="margin-top:10px" class="controls">
+              <button class="btn" id="panelStart">Start</button>
+              <button class="btn ghost" id="panelPause">Pause</button>
+              <button class="btn ghost" id="panelReset">Reset</button>
+            </div>
+            <div style="margin-top:10px" class="small">Note: this connects to the main dashboard timer (same session)</div>
+          </div>
+        </div>
+        <div style="width:340px;display:flex;flex-direction:column;gap:12px">
+          <div class="card">
+            <strong>Session history (today)</strong>
+            <div id="sessionHistory" style="margin-top:8px" class="small">—</div>
+          </div>
+          <div class="card">
+            <strong>Sound</strong><div style="margin-top:8px"><button class="btn" id="panelPlaySfx">Play SFX</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    // connect panel controls to main timer
+    document.getElementById('panelStart').addEventListener('click', ()=> startTimer());
+    document.getElementById('panelPause').addEventListener('click', ()=> pauseTimer());
+    document.getElementById('panelReset').addEventListener('click', ()=> resetTimer());
+    document.getElementById('panelPlaySfx').addEventListener('click', ()=> playSfx('start'));
+    // update display interval
+    const pTimer = document.getElementById('panelTimer'), pMode = document.getElementById('panelMode');
+    const inter = setInterval(()=>{ if(panelOverlay.style.display==='none'){ clearInterval(inter); return; } if(pTimer) pTimer.textContent = formatTime(timeLeft); if(pMode) pMode.textContent = isFocus?'FOCUS':'BREAK'; },300);
+  }
+
+  // ---------- Presets Panel ----------
+  function renderPresetsPanel(){
+    panelInner.innerHTML = `
+      <h2>⚙ Custom Session Presets</h2>
+      <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <div class="card">
+            <div style="display:flex;gap:8px">
+              <input id="presetName" placeholder="Preset name" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff">
+              <input id="focusTime" placeholder="Focus (min)" type="number" value="25" style="width:100px;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff">
+              <input id="breakTime" placeholder="Break (min)" type="number" value="5" style="width:100px;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff">
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" id="savePreset">Save Preset</button>
+              <button class="btn ghost" id="applyPreset">Apply Selected</button>
+            </div>
+            <div class="presets-list" id="presetsList"></div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <strong>Instructions</strong>
+            <div class="small" style="margin-top:8px">Save presets like "JEE Math 40/10". Click a preset to load it into timer (it will set dashboard timer).</div>
+          </div>
+        </div>
+      </div>
+    `;
+    renderPresets();
+    document.getElementById('savePreset').addEventListener('click', ()=>{
+      const name = document.getElementById('presetName').value.trim();
+      const f = parseInt(document.getElementById('focusTime').value||25,10);
+      const b = parseInt(document.getElementById('breakTime').value||5,10);
+      if(!name) return toast('Enter preset name');
+      presets.push({name, focus: f, break: b}); saveState(); renderPresets(); toast('Preset saved');
+    });
+    document.getElementById('applyPreset').addEventListener('click', ()=>{
+      const sel = document.querySelector('.preset.selected');
+      if(!sel) return toast('Select a preset');
+      const idx = parseInt(sel.dataset.idx,10); const p = presets[idx];
+      DEFAULT_FOCUS = p.focus*60; DEFAULT_BREAK = p.break*60; // note: not constant but used after reload
+      timeLeft = p.focus*60; isFocus=true; updateDisplay(); toast('Preset applied: '+p.name);
+    });
+  }
+  function renderPresets(){
+    const list = document.getElementById('presetsList'); if(!list) return;
+    list.innerHTML='';
+    presets.forEach((p,i)=>{
+      const el = document.createElement('div'); el.className='preset'; el.dataset.idx=i;
+      el.innerHTML = `<div style="font-weight:700">${p.name}</div><div class="small">${p.focus} / ${p.break} min</div><div style="margin-left:8px"><button class="btn ghost btnDel" data-i="${i}">Del</button></div>`;
+      el.addEventListener('click', ()=>{ document.querySelectorAll('.preset').forEach(x=>x.classList.remove('selected')); el.classList.add('selected'); });
+      list.appendChild(el);
+    });
+    list.querySelectorAll('.btnDel')?.forEach(b=>b.addEventListener('click', (ev)=>{ ev.stopPropagation(); const i=parseInt(b.dataset.i,10); presets.splice(i,1); saveState(); renderPresets(); toast('Deleted'); }));
+  }
+
+  // ---------- Breakdown Panel ----------
+  function renderBreakdownPanel(){
+    panelInner.innerHTML = `
+      <h2>⏱️ Dynamic Subject Breakdown</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <div class="small">Enter subjects (name, difficulty 1-5, importance 1-5)</div>
+            <div id="subjectsContainer" style="margin-top:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><input id="subName" placeholder="Subject name" style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><input id="subDiff" type="number" min="1" max="5" value="3" style="width:80px;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><input id="subImp" type="number" min="1" max="5" value="3" style="width:80px;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn" id="addSubject">Add</button></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><input id="totalMinutes" type="number" value="120" style="width:140px;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn" id="generateBreakdown">Generate Split</button></div>
+            <div class="breakdown-list" id="breakdownList"></div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <strong>Notes</strong>
+            <div class="small" style="margin-top:8px">Difficulty increases time share, importance scales weight. The algorithm normalizes difficulty*importance to compute minutes.</div>
+          </div>
+        </div>
+      </div>
+    `;
+    // load temp subject list from memory inside panel (not global)
+    let subjects = [];
+    const container = document.getElementById('subjectsContainer');
+    function renderSubjects(){ container.innerHTML=''; subjects.forEach((s,i)=>{ const r=document.createElement('div'); r.className='break-row'; r.innerHTML = `<div>${s.name}</div><div class="small">D:${s.diff} I:${s.imp}</div><div><button class="btn ghost delSub" data-i="${i}">Del</button></div>`; container.appendChild(r); }); container.querySelectorAll('.delSub')?.forEach(b=>b.addEventListener('click', e=>{ subjects.splice(parseInt(e.target.dataset.i,10),1); renderSubjects(); })); }
+    document.getElementById('addSubject').addEventListener('click', ()=>{ const name = document.getElementById('subName').value.trim(); const diff = parseInt(document.getElementById('subDiff').value||3,10); const imp = parseInt(document.getElementById('subImp').value||3,10); if(!name) return toast('Enter subject name'); subjects.push({name,diff,imp}); renderSubjects(); document.getElementById('subName').value=''; });
+    document.getElementById('generateBreakdown').addEventListener('click', ()=>{
+      const total = parseInt(document.getElementById('totalMinutes').value||60,10); if(subjects.length===0) return toast('Add subjects first');
+      const weights = subjects.map(s=> s.diff * s.imp );
+      const sum = weights.reduce((a,b)=>a+b,0);
+      const out = subjects.map((s,i)=>{ return { name: s.name, minutes: Math.round(total * (weights[i]/sum)) || 1 }; });
+      const list = document.getElementById('breakdownList'); list.innerHTML=''; out.forEach(o=>{ const el=document.createElement('div'); el.className='break-row'; el.innerHTML = `<div>${o.name}</div><div class="small">${o.minutes} min</div>`; list.appendChild(el); });
+    });
+  }
+
+  // ---------- Active Recall (Test) Panel ----------
+  function renderRecallPanel(){
+    panelInner.innerHTML = `
+      <h2>📝 Active Recall Test Generator</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:300px">
+          <div class="card">
+            <div class="small">Create a small Q&A set for a topic</div>
+            <input id="recallTopic" placeholder="Topic name" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--muted);background:transparent;color:#fff">
+            <div id="qaContainer" style="margin-top:8px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="addQA">Add Q/A</button><button class="btn ghost" id="saveSet">Save Set</button><button class="btn ghost" id="runTest">Run Test</button></div>
+            <div class="small" style="margin-top:8px">You can save sets and run quick multiple choice or short answer tests.</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <strong>Saved Sets</strong>
+            <div id="savedSets" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    let qa = [];
+    const qaContainer = document.getElementById('qaContainer');
+    function renderQA(){ qaContainer.innerHTML=''; qa.forEach((q,i)=>{ const r=document.createElement('div'); r.className='qa-row'; r.innerHTML = `<input data-i="${i}" class="small" placeholder="Question" value="${q.q}" style="flex:1;padding:6px;border-radius:6px;border:1px solid var(--muted);background:transparent;color:#fff"><input data-a="${i}" placeholder="Answer" value="${q.a}" style="width:160px;padding:6px;border-radius:6px;border:1px solid var(--muted);background:transparent;color:#fff"><button class="btn ghost delQA" data-i="${i}">Del</button>`; qaContainer.appendChild(r); }); qaContainer.querySelectorAll('.delQA')?.forEach(b=>b.addEventListener('click', e=>{ qa.splice(parseInt(e.target.dataset.i,10),1); renderQA(); }));
+      qaContainer.querySelectorAll('input[data-i]')?.forEach(inp=> inp.addEventListener('input', e=> qa[parseInt(e.target.dataset.i,10)].q = e.target.value ));
+      qaContainer.querySelectorAll('input[data-a]')?.forEach(inp=> inp.addEventListener('input', e=> qa[parseInt(e.target.dataset.a,10)].a = e.target.value ));
+    }
+    document.getElementById('addQA').addEventListener('click', ()=>{ qa.push({q:'',a:''}); renderQA(); });
+    document.getElementById('saveSet').addEventListener('click', ()=>{ const t=document.getElementById('recallTopic').value.trim(); if(!t) return toast('Enter topic name'); recallSets[t]=qa.slice(); saveState(); toast('Saved set: '+t); renderSavedSets(); });
+    function renderSavedSets(){ const s=document.getElementById('savedSets'); s.innerHTML=''; Object.keys(recallSets).forEach(k=>{ const btn=document.createElement('div'); btn.className='preset'; btn.style.cursor='pointer'; btn.innerHTML = `<div style="font-weight:700">${k}</div><div class="small">${recallSets[k].length} Qs</div><div style="margin-left:8px"><button class="btn ghost runSet" data-key="${k}">Run</button><button class="btn ghost delSet" data-key="${k}">Del</button></div>`; s.appendChild(btn); }); s.querySelectorAll('.runSet')?.forEach(b=>b.addEventListener('click', e=> runTest(e.target.dataset.key))); s.querySelectorAll('.delSet')?.forEach(b=>b.addEventListener('click', e=>{ delete recallSets[e.target.dataset.key]; saveState(); renderSavedSets(); toast('Deleted set'); }));
+    }
+    document.getElementById('runTest').addEventListener('click', ()=>{ runInlineTest(qa) });
+    renderSavedSets();
+    function runTest(key){ runInlineTest(recallSets[key]); }
+    function runInlineTest(set){
+      if(!set || set.length===0) return toast('No questions');
+      closePanel();
+      // open simple test dialog
+      const overlay = document.createElement('div'); overlay.className='panel-overlay'; overlay.style.display='flex';
+      const panel = document.createElement('div'); panel.className='panel'; panel.style.width='90%'; panel.innerHTML = `<button class="close">✕</button><h3>Test - Active Recall</h3><div id="testArea"></div>`;
+      overlay.appendChild(panel); document.body.appendChild(overlay);
+      panel.querySelector('.close').addEventListener('click', ()=> overlay.remove());
+      const testArea = panel.querySelector('#testArea');
+      let i=0, score=0;
+      function showQ(){
+        const q = set[i];
+        testArea.innerHTML = `<div style="margin-top:8px"><div style="font-weight:800">Q${i+1}: ${q.q}</div><input id="ans" placeholder="Type answer..." style="width:100%;padding:8px;margin-top:8px;border-radius:6px;border:1px solid var(--muted);background:transparent;color:#fff"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="submitAns">Submit</button><button class="btn ghost" id="skipQ">Skip</button></div><div id="hint" class="small" style="margin-top:8px"></div>`;
+        document.getElementById('submitAns').addEventListener('click', ()=>{
+          const a = document.getElementById('ans').value.trim().toLowerCase();
+          if(a==='') return toast('Type something or skip');
+          if(a.includes(q.a.toLowerCase()) || q.a.toLowerCase().includes(a)){ score++; toast('Correct!'); } else toast('Try next time — Ans: '+q.a);
+          i++; if(i<set.length) showQ(); else finish();
+        });
+        document.getElementById('skipQ').addEventListener('click', ()=>{ i++; if(i<set.length) showQ(); else finish(); });
+      }
+      function finish(){ testArea.innerHTML = `<div style="font-weight:900">Test complete — Score: ${score}/${set.length}</div><div style="margin-top:8px"><button class="btn" id="closeTest">Close</button></div>`; document.getElementById('closeTest').addEventListener('click', ()=> overlay.remove()); }
+      showQ();
+    }
+  }
+
+  // ---------- Strict Mode Panel ----------
+  function renderStrictPanel(){
+    panelInner.innerHTML = `
+      <h2>🔒 Strict Focus Mode</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <div class="small">When Strict Mode is active, switching tabs or blurring the window during a focus session will deduct coins as penalty.</div>
+            <div class="strict-box"><label class="small">Enable Strict Mode (persisted)</label><input id="strictToggle" type="checkbox" ${strictMode?'checked':''}></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><label class="small">Penalty (coins)</label><input id="strictPenalty" type="number" value="${strictPenalty}" style="width:100px;padding:6px;border-radius:6px;border:1px solid var(--muted);background:transparent;color:#fff"></div>
+            <div style="margin-top:8px" class="small">You can toggle strict for the current session from Dashboard (Start timer + enable session strict).</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:260px">
+          <div class="card">
+            <strong>Tip</strong><div class="small" style="margin-top:8px">Use Strict Mode only when you are serious — penalty is instant on leaving tab during FOCUS.</div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('strictToggle').addEventListener('change', (e)=>{ strictMode = e.target.checked; saveState(); toast('Strict mode saved: '+strictMode); });
+    document.getElementById('strictPenalty').addEventListener('change', (e)=>{ strictPenalty = parseInt(e.target.value||2,10); saveState(); toast('Penalty set to '+strictPenalty+' coins'); });
+    // Also allow user to enable strict for current session quickly
+    // Add a small button to dashboard? (we will use strictActive toggle below)
+  }
+
+  // ---------- Strict Mode enforcement ----------
+  // If strictActive is true & isFocus true and page visibility changes to hidden or blur -> deduct coins
+  function enableSessionStrict(val){
+    strictActive = !!val;
+    document.getElementById('strictStatus').textContent = strictActive?'ON':'OFF';
+    toast('Session strict '+(strictActive?'enabled':'disabled'));
+  }
+  // monitor tab visibility & blur
+  window.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState==='hidden'){ handleStrictViolation(); }
+  });
+  window.addEventListener('blur', ()=>{ handleStrictViolation(); });
+  function handleStrictViolation(){
+    if(strictActive && isFocus && strictMode){
+      if(coins >= strictPenalty){ coins -= strictPenalty; saveState(); updateUI(); toast('Strict mode penalty: -'+strictPenalty+' coins'); playSfx('buy'); }
+      else { // if no coins, reduce xp
+        const loss = Math.min(5, xp);
+        xp = Math.max(0, xp-loss); saveState(); updateUI(); toast('No coins — lost '+loss+' XP as penalty'); }
+    }
+  }
+  // add quick toggle inside dashboard for session strict
+  (function addSessionStrictToggle(){
+    const el = document.createElement('div'); el.style.marginTop='8px';
+    el.innerHTML = `<button class="btn ghost" id="sessionStrictBtn">Toggle Session Strict</button>`;
+    const parent = document.querySelector('.timer .controls');
+    if(parent) parent.parentNode.appendChild(el);
+    document.getElementById('sessionStrictBtn').addEventListener('click', ()=>{ enableSessionStrict(!strictActive); });
+  })();
+
+  // ---------- Panel initial message ----------
+  addChat('Buddy','Yo! Anime neon mode active ✨');
+
+  // ---------- Nav handling ----------
+  document.querySelectorAll('.menu button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.menu button').forEach(x=>x.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.section;
+      document.querySelectorAll('#appRoot .card, #appRoot > .card, #appRoot .section').forEach(s=>{});
+      document.querySelectorAll('#dashboard,#progress,#relax,#modes,#timetable,#store').forEach(el=>el.style.display='none');
+      const el = document.getElementById(id); if(el) el.style.display='block';
+    });
+  });
+
+  // ---------- theme buttons ----------
+  document.querySelectorAll('.theme-mini-btn')?.forEach(b=>b.addEventListener('click', e=>{
+    const t = e.target.dataset.theme;
+    if(t==='mac'){ document.documentElement.style.setProperty('--bg-grad','linear-gradient(180deg,#f7f7fb,#e9eefb)'); document.documentElement.style.setProperty('--accent','#4b5563'); document.documentElement.style.setProperty('--accent-2','#9aa6b2'); } 
+    else if(t==='hacker'){ document.documentElement.style.setProperty('--bg-grad','linear-gradient(180deg,#001100,#002200)'); document.documentElement.style.setProperty('--accent','#00ff66'); document.documentElement.style.setProperty('--accent-2','#00cc44'); } 
+    else { document.documentElement.style.setProperty('--bg-grad','linear-gradient(135deg,#1b073b,#2e065e)'); document.documentElement.style.setProperty('--accent','#ff6ac1'); document.documentElement.style.setProperty('--accent-2','#7b61ff'); }
+    toast('Theme applied');
+  }));
+
+  // ---------- Save on unload ----------
+  window.addEventListener('beforeunload', ()=> saveState() );
+
+  // expose some functions for debugging
+  window.SW = { tasks, stats, xp, coins, startTimer, pauseTimer, resetTimer, setEmotion: setEmotion, enableSessionStrict };
+
+  // update display tick
+  setInterval(()=>{ updateDisplay(); updateCharts(); }, 800);
+});
+</script>
+</body>
+</html>
